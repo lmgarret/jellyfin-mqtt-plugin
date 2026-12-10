@@ -103,7 +103,7 @@ Example: `mosquitto_pub -t jellyfin/players/<id>/command -m '{"pause": true}'`
 
 ## Integration: `mqtt_media_player`
 
-Install the [MQTT Media Player](https://github.com/bkbilly/mqtt_media_player) custom integration (HACS); players then show up automatically. It only listens under the `homeassistant` discovery prefix, so the prefix setting does not apply. Stop and seek are not supported by it.
+Install the [MQTT Media Player](https://github.com/bkbilly/mqtt_media_player) custom integration (HACS); players then show up automatically. It only listens under the `homeassistant` discovery prefix, so the prefix setting does not apply. Seek needs its version 2026.10.0 or later. Stop is not supported by it.
 
 Do not install both Home Assistant integrations: `mqtt_media_player` also picks up the announcements meant for `mqtt_universal_media_player`.
 
@@ -115,7 +115,7 @@ Do not install both Home Assistant integrations: `mqtt_media_player` also picks 
 
 Fields: `state` (`off`, `idle`, `playing`, `paused`), `title`, `artist` (the series for episodes), `album`, `duration` and `position` (seconds), `volume` (`0`–`1`), `mute` (`mute` / `unmute`), `mediatype`, and `albumart` (base64 image). Unchanged fields are not published again, except the position.
 
-Commands: `play`, `pause`, `playpause`, `next`, `previous` (any payload), `volume` (`0`–`1`), `mute` (`mute` / `unmute`).
+Commands: `play`, `pause`, `playpause`, `next`, `previous` (any payload), `volume` (`0`–`1`), `mute` (`mute` / `unmute`), `seek` (position in seconds).
 
 Example: `mosquitto_pub -t jellyfin/mqtt_media_player/<id>/set/volume -m 0.4`
 
@@ -127,12 +127,12 @@ For the [hass-mqtt-mediaplayer](https://github.com/TroyFernandes/hass-mqtt-media
 
 | Topic | Direction | Payload |
 | --- | --- | --- |
-| `<base>/mqtt_mediaplayer/<id>/state` | out, retained | JSON state: the keys of `mqtt_universal_media_player` without position, duration, `volume_control`, `shuffle`, `repeat`, `pausable` and `stoppable`, plus `command_topic` and `albumart_topic` |
+| `<base>/mqtt_mediaplayer/<id>/state` | out, retained | JSON state: the keys of `mqtt_universal_media_player` without `volume_control`, `shuffle`, `repeat`, `pausable` and `stoppable`, plus `command_topic` and `albumart_topic` |
 | `<base>/mqtt_mediaplayer/<id>/albumart` | out, retained | Base64 artwork, empty when nothing plays |
 | `<base>/mqtt_mediaplayer/<id>/command` | in | JSON command, as for `mqtt_universal_media_player` |
 | `<prefix>/sensor/jellyfin_<server>_<id>/config` | out, retained | Discovery |
 
-`media_artist` falls back to the series for episodes. Declare each player in `configuration.yaml`, replacing `sensor.living_room_tv` with its sensor, and the `album_art` topic with the sensor's `albumart_topic` attribute:
+`media_artist` falls back to the series for episodes. While playing, the position changes the sensor's attributes at most every 10 seconds; exclude the sensors from the recorder if that history is unwanted. `media_duration`, `media_position` and `seek` need a 2026 version of hass-mqtt-mediaplayer (it publishes no releases); drop them on older ones. Declare each player in `configuration.yaml`, replacing `sensor.living_room_tv` with its sensor, and the `album_art` topic with the sensor's `albumart_topic` attribute:
 
 ```yaml
 media_player:
@@ -144,6 +144,8 @@ media_player:
       song_album: "{{ state_attr('sensor.living_room_tv', 'media_album_name') }}"
       song_volume: "{{ state_attr('sensor.living_room_tv', 'volume') }}"
       player_status: "{{ states('sensor.living_room_tv') }}"
+      media_duration: "{{ state_attr('sensor.living_room_tv', 'media_duration') }}"
+      media_position: "{{ state_attr('sensor.living_room_tv', 'media_position') }}"
       album_art: "jellyfin/mqtt_mediaplayer/<id>/albumart"
       volume:
         service: mqtt.publish
@@ -171,6 +173,11 @@ media_player:
       data:
         topic: "{{ state_attr('sensor.living_room_tv', 'command_topic') }}"
         payload: '{"previous": true}'
+    seek:
+      service: mqtt.publish
+      data:
+        topic: "{{ state_attr('sensor.living_room_tv', 'command_topic') }}"
+        payload: '{"seek": {{ position }}}'
 ```
 
 ## Building

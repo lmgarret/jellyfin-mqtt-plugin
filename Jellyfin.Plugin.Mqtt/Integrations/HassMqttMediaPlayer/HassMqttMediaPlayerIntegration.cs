@@ -174,9 +174,9 @@ public class HassMqttMediaPlayerIntegration : IPlayerIntegration
 
     /// <summary>
     /// Serializes a state. Every key is always present, <c>null</c> when not applicable, and the
-    /// player's own topics are included so the YAML templates only need the sensor. The position
-    /// and duration are left out: the consumer does not use them, and they would make Home Assistant
-    /// record the sensor every few seconds.
+    /// player's own topics are included so the YAML templates only need the sensor. The position and
+    /// duration, in seconds, feed the consumer's seek bar; while playing, the position changes the
+    /// attributes at most every 10 seconds.
     /// </summary>
     /// <param name="context">The integration context.</param>
     /// <param name="key">The device key.</param>
@@ -203,6 +203,8 @@ public class HassMqttMediaPlayerIntegration : IPlayerIntegration
             ["media_episode"] = state.MediaEpisode,
             ["media_content_type"] = state.MediaContentType,
             ["media_image_url"] = state.MediaImageUrl,
+            ["media_duration"] = Seconds(state.MediaDuration),
+            ["media_position"] = Seconds(state.MediaPosition),
             ["app_name"] = state.AppName,
             ["device_name"] = state.DeviceName,
             ["user"] = state.UserName,
@@ -210,6 +212,8 @@ public class HassMqttMediaPlayerIntegration : IPlayerIntegration
             ["albumart_topic"] = PlayerTopic(context, key, AlbumArtSuffix),
         });
     }
+
+    private static long? Seconds(TimeSpan? value) => value is null ? null : (long)value.Value.TotalSeconds;
 
     private static string PlayerTopic(IntegrationContext context, string key, string suffix) =>
         $"{context.Topics.BaseTopic}/{PlayersSegment}/{key}/{suffix}";
