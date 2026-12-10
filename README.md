@@ -54,6 +54,14 @@ Home Assistant's MQTT integration has no `media_player` discovery. Install the [
 
 `<id>` is a hash of the Jellyfin device id.
 
+The discovery sets the `device_class`, which picks the entity's icon, when the kind of device is known:
+
+- `speaker` when the client's session can only play audio, or for audio-only clients (Finamp, Feishin).
+- `tv` for TV clients: names containing Android TV, Fire TV, Roku, webOS, Tizen, Samsung, tvOS or Kodi.
+- Left out otherwise, e.g. for Jellyfin Web or Jellyfin Media Player.
+
+Without an open session the last detected kind is kept, so the announcement does not change while a device is off.
+
 State:
 
 ```json

@@ -85,6 +85,20 @@ public class UniversalMediaPlayerIntegration : IPlayerIntegration
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(device);
 
+        return context.Connection.PublishAsync(DiscoveryTopic(context, ObjectId(context, device.Key)), SerializeDiscovery(context, device), true, cancellationToken);
+    }
+
+    /// <summary>
+    /// Serializes the discovery payload of a player.
+    /// </summary>
+    /// <param name="context">The integration context.</param>
+    /// <param name="device">The device.</param>
+    /// <returns>The JSON payload.</returns>
+    public static string SerializeDiscovery(IntegrationContext context, ExposedDevice device)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(device);
+
         var objectId = ObjectId(context, device.Key);
         var payload = new Dictionary<string, object?>
         {
@@ -120,7 +134,19 @@ public class UniversalMediaPlayerIntegration : IPlayerIntegration
             },
         };
 
-        return context.Connection.PublishAsync(DiscoveryTopic(context, objectId), JsonSerializer.Serialize(payload), true, cancellationToken);
+        // The integration rejects unknown values and has no default, so an unknown kind is left out.
+        var deviceClass = device.Kind switch
+        {
+            PlayerDeviceKind.Tv => "tv",
+            PlayerDeviceKind.Speaker => "speaker",
+            _ => null,
+        };
+        if (deviceClass is not null)
+        {
+            payload["device_class"] = deviceClass;
+        }
+
+        return JsonSerializer.Serialize(payload);
     }
 
     /// <inheritdoc />

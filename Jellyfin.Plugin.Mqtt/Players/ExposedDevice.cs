@@ -8,4 +8,5 @@ namespace Jellyfin.Plugin.Mqtt.Players;
 /// <param name="Name">The device display name.</param>
 /// <param name="AppName">The client application name.</param>
 /// <param name="AppVersion">The client application version.</param>
-public sealed record ExposedDevice(string DeviceId, string Key, string Name, string? AppName, string? AppVersion);
+/// <param name="Kind">The kind of device.</param>
+public sealed record ExposedDevice(string DeviceId, string Key, string Name, string? AppName, string? AppVersion, PlayerDeviceKind Kind = PlayerDeviceKind.Unknown);

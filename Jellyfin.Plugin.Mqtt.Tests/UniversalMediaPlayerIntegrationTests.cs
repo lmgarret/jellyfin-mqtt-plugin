@@ -109,4 +109,26 @@ public class UniversalMediaPlayerIntegrationTests
         Assert.Equal(["jellyfin/players/+/command"], _integration.GetSubscriptions(_context));
         Assert.Equal(["homeassistant/media_player/+/config", "jellyfin/players/+/state"], _integration.GetCleanupFilters(_context));
     }
+
+    [Theory]
+    [InlineData(PlayerDeviceKind.Tv, "tv")]
+    [InlineData(PlayerDeviceKind.Speaker, "speaker")]
+    public void SerializeDiscovery_SetsDeviceClass(PlayerDeviceKind kind, string expected)
+    {
+        var device = new ExposedDevice("device", "key", "Living room", "Jellyfin Android TV", "1.0", kind);
+
+        using var json = JsonDocument.Parse(UniversalMediaPlayerIntegration.SerializeDiscovery(_context, device));
+
+        Assert.Equal(expected, json.RootElement.GetProperty("device_class").GetString());
+    }
+
+    [Fact]
+    public void SerializeDiscovery_UnknownKind_OmitsDeviceClass()
+    {
+        var device = new ExposedDevice("device", "key", "Living room", "Jellyfin Web", "1.0");
+
+        using var json = JsonDocument.Parse(UniversalMediaPlayerIntegration.SerializeDiscovery(_context, device));
+
+        Assert.False(json.RootElement.TryGetProperty("device_class", out _));
+    }
 }
