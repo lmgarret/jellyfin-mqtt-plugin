@@ -79,11 +79,12 @@ State:
   "app_name": "Jellyfin Android TV",
   "device_name": "Living room TV",
   "user": "alice",
-  "media_position": 125
+  "media_position": 125,
+  "media_position_updated_at": "2026-12-10T10:00:00.0000000+00:00"
 }
 ```
 
-Every key is always present (`null` when not applicable). Position-only updates are sent at most every 10 seconds.
+Every key is always present (`null` when not applicable). Position-only updates are sent at most every 10 seconds; `media_position_updated_at` (UTC) is when the position was first seen, so Home Assistant moves the progress bar accurately in between.
 
 `volume_control` is `none` when the client cannot set its volume, which hides the volume controls. `shuffle` and `repeat` are `null` when the client cannot change them, which hides those controls. `pausable` and `stoppable` are `false` when the client cannot be controlled, which hides play, pause and stop.
 

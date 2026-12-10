@@ -80,12 +80,23 @@ public class UniversalMediaPlayerIntegrationTests
         Assert.Equal("off", root.GetProperty("state").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("media_title").ValueKind);
         Assert.Equal(3, root.GetProperty("media_position").GetInt64());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("media_position_updated_at").ValueKind);
         Assert.False(root.TryGetProperty("media_image", out _));
         Assert.Equal(JsonValueKind.Null, root.GetProperty("volume_control").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("shuffle").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("repeat").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("pausable").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("stoppable").ValueKind);
+    }
+
+    [Fact]
+    public void SerializeState_WritesPositionTimeInUtc()
+    {
+        var at = new DateTimeOffset(2026, 12, 10, 11, 0, 0, TimeSpan.FromHours(1));
+        using var payload = JsonDocument.Parse(UniversalMediaPlayerIntegration.SerializeState(
+            new PlayerState { MediaPosition = TimeSpan.FromSeconds(3), MediaPositionUpdatedAt = at }));
+
+        Assert.Equal("2026-12-10T10:00:00.0000000+00:00", payload.RootElement.GetProperty("media_position_updated_at").GetString());
     }
 
     [Fact]
