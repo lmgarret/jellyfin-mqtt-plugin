@@ -40,6 +40,7 @@ public sealed class PlayerBridgeService : IHostedService, IDisposable
     // Guarded by _lock.
     private readonly Dictionary<string, ExposedDevice> _devices = new(StringComparer.Ordinal);
     private readonly Dictionary<string, PublishedState> _published = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, PlayerState> _built = new(StringComparer.Ordinal);
     private IntegrationContext? _context;
     private IReadOnlyList<IPlayerIntegration> _enabled = [];
     private HashSet<Guid> _allowedUsers = [];
@@ -392,6 +393,7 @@ public sealed class PlayerBridgeService : IHostedService, IDisposable
             await WithdrawAsync(removed.Key).ConfigureAwait(false);
             _devices.Remove(removed.DeviceId);
             _published.Remove(removed.DeviceId);
+            _built.Remove(removed.DeviceId);
         }
 
         foreach (var device in current.Values)
@@ -426,14 +428,19 @@ public sealed class PlayerBridgeService : IHostedService, IDisposable
     private async Task PublishStateLockedAsync(ExposedDevice device)
     {
         var config = _context!.Configuration;
-        var state = PlayerStateBuilder.Build(device, FindSession(device.DeviceId), config.ServerUrl, config.EpisodeArtwork, _artwork.GetPrimaryImageTag);
         var now = DateTime.UtcNow;
+        var state = PlayerStateBuilder.Build(device, FindSession(device.DeviceId), config.ServerUrl, config.EpisodeArtwork, _artwork.GetPrimaryImageTag);
+
+        // Every build is remembered, published or not, so the position time is when it was first seen.
+        _built.TryGetValue(device.DeviceId, out var built);
+        state = PlayerStateBuilder.StampPosition(state, built, new DateTimeOffset(now));
+        _built[device.DeviceId] = state;
 
         _published.TryGetValue(device.DeviceId, out var previous);
         if (previous is not null)
         {
             // Position-only changes are throttled; anything else goes out immediately.
-            var positionOnly = previous.State with { MediaPosition = null } == state with { MediaPosition = null };
+            var positionOnly = WithoutPosition(previous.State) == WithoutPosition(state);
             if (positionOnly && (previous.State == state || now - previous.At < _positionInterval))
             {
                 return;
@@ -499,6 +506,8 @@ public sealed class PlayerBridgeService : IHostedService, IDisposable
             .OrderByDescending(s => s.NowPlayingItem is not null)
             .ThenByDescending(s => s.LastActivityDate)
             .FirstOrDefault();
+
+    private static PlayerState WithoutPosition(PlayerState state) => state with { MediaPosition = null, MediaPositionUpdatedAt = null };
 
     private sealed record PublishedState(PlayerState State, DateTime At);
 }

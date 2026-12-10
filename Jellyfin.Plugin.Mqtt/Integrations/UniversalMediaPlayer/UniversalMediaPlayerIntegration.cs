@@ -232,6 +232,9 @@ public class UniversalMediaPlayerIntegration : IPlayerIntegration
             ["media_image_url"] = state.MediaImageUrl,
             ["media_duration"] = Seconds(state.MediaDuration),
             ["media_position"] = Seconds(state.MediaPosition),
+
+            // 0.5.0 or later; older versions use the time the position was received.
+            ["media_position_updated_at"] = state.MediaPositionUpdatedAt?.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
             ["app_name"] = state.AppName,
             ["device_name"] = state.DeviceName,
             ["user"] = state.UserName,
