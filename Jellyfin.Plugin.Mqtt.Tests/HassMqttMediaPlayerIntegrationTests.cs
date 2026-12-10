@@ -57,7 +57,7 @@ public class HassMqttMediaPlayerIntegrationTests
             Status = PlayerStatus.Playing,
             MediaSeriesTitle = "Some Show",
             Volume = 75,
-            MediaPosition = TimeSpan.FromSeconds(3),
+            MediaPosition = TimeSpan.FromSeconds(3.7),
             MediaGenre = "Drama",
             MediaYear = 2001,
         }));
@@ -69,7 +69,8 @@ public class HassMqttMediaPlayerIntegrationTests
         Assert.Equal(JsonValueKind.Null, root.GetProperty("media_title").ValueKind);
         Assert.Equal("jellyfin/mqtt_mediaplayer/abc/command", root.GetProperty("command_topic").GetString());
         Assert.Equal("jellyfin/mqtt_mediaplayer/abc/albumart", root.GetProperty("albumart_topic").GetString());
-        Assert.False(root.TryGetProperty("media_position", out _));
+        Assert.Equal(3, root.GetProperty("media_position").GetInt64());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("media_duration").ValueKind);
         Assert.Equal("Drama", root.GetProperty("media_genre").GetString());
         Assert.Equal(2001, root.GetProperty("media_year").GetInt32());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("media_album_artist").ValueKind);

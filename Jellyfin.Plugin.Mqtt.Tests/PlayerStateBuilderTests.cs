@@ -216,6 +216,42 @@ public class PlayerStateBuilderTests
         Assert.Null(Build(null, string.Empty).Pausable);
     }
 
+    [Fact]
+    public void StampPosition_KeepsTimeWhileUnchanged()
+    {
+        var first = new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.Zero);
+        var playing = new PlayerState { Status = PlayerStatus.Playing, MediaId = "item", MediaPosition = TimeSpan.FromSeconds(30) };
+
+        var stamped = PlayerStateBuilder.StampPosition(playing, null, first);
+        var again = PlayerStateBuilder.StampPosition(playing with { Volume = 20 }, stamped, first.AddSeconds(5));
+
+        Assert.Equal(first, stamped.MediaPositionUpdatedAt);
+        Assert.Equal(first, again.MediaPositionUpdatedAt);
+    }
+
+    [Fact]
+    public void StampPosition_RestampsOnPositionStatusOrItemChange()
+    {
+        var first = new DateTimeOffset(2026, 12, 10, 10, 0, 0, TimeSpan.Zero);
+        var later = first.AddSeconds(60);
+        var paused = PlayerStateBuilder.StampPosition(
+            new PlayerState { Status = PlayerStatus.Paused, MediaId = "item", MediaPosition = TimeSpan.FromSeconds(30) },
+            null,
+            first);
+
+        Assert.Equal(later, PlayerStateBuilder.StampPosition(paused with { MediaPosition = TimeSpan.FromSeconds(31) }, paused, later).MediaPositionUpdatedAt);
+        Assert.Equal(later, PlayerStateBuilder.StampPosition(paused with { Status = PlayerStatus.Playing }, paused, later).MediaPositionUpdatedAt);
+        Assert.Equal(later, PlayerStateBuilder.StampPosition(paused with { MediaId = "other" }, paused, later).MediaPositionUpdatedAt);
+    }
+
+    [Fact]
+    public void StampPosition_IsNullWithoutPosition()
+    {
+        var previous = new PlayerState { MediaPosition = TimeSpan.Zero, MediaPositionUpdatedAt = DateTimeOffset.UnixEpoch };
+
+        Assert.Null(PlayerStateBuilder.StampPosition(new PlayerState { Status = PlayerStatus.Idle }, previous, DateTimeOffset.UtcNow).MediaPositionUpdatedAt);
+    }
+
     private static PlayerState Build(SessionInfo? session, string serverUrl) =>
         PlayerStateBuilder.Build(_device, session, serverUrl, EpisodeArtwork.Episode, _ => null);
 

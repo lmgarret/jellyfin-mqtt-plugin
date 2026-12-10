@@ -12,7 +12,8 @@ namespace Jellyfin.Plugin.Mqtt.Integrations.MqttMediaPlayer;
 
 /// <summary>
 /// Exposes players to Home Assistant through the
-/// <see href="https://github.com/bkbilly/mqtt_media_player">mqtt_media_player</see> custom integration.
+/// <see href="https://github.com/bkbilly/mqtt_media_player">mqtt_media_player</see> custom integration
+/// (seek needs 2026.10.0 or later).
 /// </summary>
 /// <remarks>
 /// Topics, under the base topic:
@@ -46,6 +47,8 @@ public class MqttMediaPlayerIntegration : IPlayerIntegration
     private const string AlbumArtField = "albumart";
     private const string MediaTypeField = "mediatype";
 
+    private const string SeekCommand = "seek";
+
     private const string MutePayload = "mute";
     private const string UnmutePayload = "unmute";
 
@@ -72,7 +75,7 @@ public class MqttMediaPlayerIntegration : IPlayerIntegration
     public string Name => "Home Assistant: MQTT Media Player";
 
     /// <inheritdoc />
-    public string Description => "Requires the mqtt_media_player custom integration, which only discovers players under the homeassistant prefix. Stop and seek are not supported.";
+    public string Description => "Requires the mqtt_media_player custom integration, which only discovers players under the homeassistant prefix. Seek needs 2026.10.0 or later. Stop is not supported.";
 
     /// <inheritdoc />
     public Uri RepositoryUrl { get; } = new("https://github.com/bkbilly/mqtt_media_player");
@@ -135,6 +138,7 @@ public class MqttMediaPlayerIntegration : IPlayerIntegration
 
         payload["command_volume_topic"] = CommandTopic(context, device.Key, VolumeField);
         payload["command_mute_topic"] = CommandTopic(context, device.Key, MuteField);
+        payload["command_seek_topic"] = CommandTopic(context, device.Key, SeekCommand);
 
         return context.Connection.PublishAsync(DiscoveryTopic(objectId), JsonSerializer.Serialize(payload), true, cancellationToken);
     }
@@ -277,6 +281,13 @@ public class MqttMediaPlayerIntegration : IPlayerIntegration
                     UnmutePayload => new PlayerCommand(PlayerCommandKind.SetMute, 0),
                     _ => throw new FormatException($"Command '{command}' expects '{MutePayload}' or '{UnmutePayload}'"),
                 };
+            case SeekCommand:
+                if (double.TryParse(payload, NumberStyles.Float, CultureInfo.InvariantCulture, out var position) && double.IsFinite(position))
+                {
+                    return new PlayerCommand(PlayerCommandKind.Seek, position);
+                }
+
+                throw new FormatException($"Command '{command}' expects a position in seconds");
             default:
                 throw new FormatException($"Unknown command '{command}'");
         }

@@ -143,6 +143,11 @@ public sealed record PlayerState
     public TimeSpan? MediaPosition { get; init; }
 
     /// <summary>
+    /// Gets when <see cref="MediaPosition"/> was observed, so consumers can move the progress bar between updates.
+    /// </summary>
+    public DateTimeOffset? MediaPositionUpdatedAt { get; init; }
+
+    /// <summary>
     /// Gets the duration of the playing item.
     /// </summary>
     public TimeSpan? MediaDuration { get; init; }

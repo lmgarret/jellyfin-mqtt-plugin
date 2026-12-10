@@ -80,6 +80,7 @@ public class UniversalMediaPlayerIntegrationTests
         Assert.Equal("off", root.GetProperty("state").GetString());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("media_title").ValueKind);
         Assert.Equal(3, root.GetProperty("media_position").GetInt64());
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("media_position_updated_at").ValueKind);
         Assert.False(root.TryGetProperty("media_image", out _));
         Assert.Equal(JsonValueKind.Null, root.GetProperty("volume_control").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("shuffle").ValueKind);
@@ -87,6 +88,16 @@ public class UniversalMediaPlayerIntegrationTests
         Assert.Equal(JsonValueKind.Null, root.GetProperty("pausable").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("stoppable").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("media_channel").ValueKind);
+    }
+
+    [Fact]
+    public void SerializeState_WritesPositionTimeInUtc()
+    {
+        var at = new DateTimeOffset(2026, 12, 10, 11, 0, 0, TimeSpan.FromHours(1));
+        using var payload = JsonDocument.Parse(UniversalMediaPlayerIntegration.SerializeState(
+            new PlayerState { MediaPosition = TimeSpan.FromSeconds(3), MediaPositionUpdatedAt = at }));
+
+        Assert.Equal("2026-12-10T10:00:00.0000000+00:00", payload.RootElement.GetProperty("media_position_updated_at").GetString());
     }
 
     [Fact]
@@ -109,5 +120,27 @@ public class UniversalMediaPlayerIntegrationTests
     {
         Assert.Equal(["jellyfin/players/+/command"], _integration.GetSubscriptions(_context));
         Assert.Equal(["homeassistant/media_player/+/config", "jellyfin/players/+/state"], _integration.GetCleanupFilters(_context));
+    }
+
+    [Theory]
+    [InlineData(PlayerDeviceKind.Tv, "tv")]
+    [InlineData(PlayerDeviceKind.Speaker, "speaker")]
+    public void SerializeDiscovery_SetsDeviceClass(PlayerDeviceKind kind, string expected)
+    {
+        var device = new ExposedDevice("device", "key", "Living room", "Jellyfin Android TV", "1.0", kind);
+
+        using var json = JsonDocument.Parse(UniversalMediaPlayerIntegration.SerializeDiscovery(_context, device));
+
+        Assert.Equal(expected, json.RootElement.GetProperty("device_class").GetString());
+    }
+
+    [Fact]
+    public void SerializeDiscovery_UnknownKind_OmitsDeviceClass()
+    {
+        var device = new ExposedDevice("device", "key", "Living room", "Jellyfin Web", "1.0");
+
+        using var json = JsonDocument.Parse(UniversalMediaPlayerIntegration.SerializeDiscovery(_context, device));
+
+        Assert.False(json.RootElement.TryGetProperty("device_class", out _));
     }
 }

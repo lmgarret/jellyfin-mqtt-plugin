@@ -89,6 +89,35 @@ public static class PlayerStateBuilder
         };
     }
 
+    /// <summary>
+    /// Sets when the position of a state was observed. The time is kept from the previously built state
+    /// while the item, status and position are unchanged, and is <paramref name="now"/> otherwise.
+    /// </summary>
+    /// <remarks>
+    /// Jellyfin advances the position of some clients itself between their reports, without updating
+    /// <see cref="SessionInfo.LastPlaybackCheckIn"/>, so the time the position was seen is used instead.
+    /// Resuming restamps an unchanged position, so consumers do not count the paused time.
+    /// </remarks>
+    /// <param name="state">The state just built.</param>
+    /// <param name="previous">The state built before for the same device, if any.</param>
+    /// <param name="now">The current time.</param>
+    /// <returns>The state with <see cref="PlayerState.MediaPositionUpdatedAt"/> set, or null when it has no position.</returns>
+    public static PlayerState StampPosition(PlayerState state, PlayerState? previous, DateTimeOffset now)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        if (state.MediaPosition is null)
+        {
+            return state with { MediaPositionUpdatedAt = null };
+        }
+
+        var unchanged = previous?.MediaPositionUpdatedAt is not null
+            && previous.MediaPosition == state.MediaPosition
+            && previous.Status == state.Status
+            && string.Equals(previous.MediaId, state.MediaId, StringComparison.Ordinal);
+        return state with { MediaPositionUpdatedAt = unchanged ? previous!.MediaPositionUpdatedAt : now };
+    }
+
     private static PlayerRepeatMode Repeat(RepeatMode? mode) => mode switch
     {
         RepeatMode.RepeatAll => PlayerRepeatMode.All,
