@@ -75,6 +75,62 @@ public class PlayerStateBuilderTests
         Assert.Null(Build(session, string.Empty).MediaImageUrl);
     }
 
+    [Fact]
+    public void Audio_HasAlbumArtistGenreYearAndTrack()
+    {
+        var session = CreateSession();
+        session.NowPlayingItem = new BaseItemDto
+        {
+            Id = Guid.NewGuid(),
+            Name = "Song",
+            Type = BaseItemKind.Audio,
+            AlbumArtist = "Band",
+            Genres = ["Rock", "Pop"],
+            ProductionYear = 1999,
+            IndexNumber = 3,
+        };
+
+        var state = Build(session, string.Empty);
+
+        Assert.Equal("Band", state.MediaAlbumArtist);
+        Assert.Equal("Rock, Pop", state.MediaGenre);
+        Assert.Equal(1999, state.MediaYear);
+        Assert.Equal(3, state.MediaTrack);
+        Assert.Null(state.MediaChannel);
+    }
+
+    [Fact]
+    public void Episode_HasNoTrack()
+    {
+        var session = CreateSession();
+        var episode = CreateEpisode(Guid.NewGuid());
+        episode.IndexNumber = 2;
+        session.NowPlayingItem = episode;
+
+        var state = Build(session, string.Empty);
+
+        Assert.Null(state.MediaTrack);
+        Assert.Null(state.MediaGenre);
+    }
+
+    [Fact]
+    public void LiveTvChannel_UsesItsNameAsChannel()
+    {
+        var session = CreateSession();
+        session.NowPlayingItem = new BaseItemDto { Id = Guid.NewGuid(), Name = "BBC One", Type = BaseItemKind.TvChannel };
+
+        Assert.Equal("BBC One", Build(session, string.Empty).MediaChannel);
+    }
+
+    [Fact]
+    public void Recording_UsesItsChannelName()
+    {
+        var session = CreateSession();
+        session.NowPlayingItem = new BaseItemDto { Id = Guid.NewGuid(), Name = "News", Type = BaseItemKind.Video, ChannelName = "BBC One" };
+
+        Assert.Equal("BBC One", Build(session, string.Empty).MediaChannel);
+    }
+
     [Theory]
     [InlineData(EpisodeArtwork.Episode, "episode")]
     [InlineData(EpisodeArtwork.Season, "season")]

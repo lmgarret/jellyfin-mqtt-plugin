@@ -86,6 +86,7 @@ public class UniversalMediaPlayerIntegrationTests
         Assert.Equal(JsonValueKind.Null, root.GetProperty("repeat").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("pausable").ValueKind);
         Assert.Equal(JsonValueKind.Null, root.GetProperty("stoppable").ValueKind);
+        Assert.Equal(JsonValueKind.Null, root.GetProperty("media_channel").ValueKind);
     }
 
     [Fact]

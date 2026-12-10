@@ -83,6 +83,31 @@ public sealed record PlayerState
     public string? MediaAlbumName { get; init; }
 
     /// <summary>
+    /// Gets the album artist of the playing item.
+    /// </summary>
+    public string? MediaAlbumArtist { get; init; }
+
+    /// <summary>
+    /// Gets the genres of the playing item, comma separated.
+    /// </summary>
+    public string? MediaGenre { get; init; }
+
+    /// <summary>
+    /// Gets the production year of the playing item.
+    /// </summary>
+    public int? MediaYear { get; init; }
+
+    /// <summary>
+    /// Gets the track number of the playing audio item.
+    /// </summary>
+    public int? MediaTrack { get; init; }
+
+    /// <summary>
+    /// Gets the Live TV channel of the playing item.
+    /// </summary>
+    public string? MediaChannel { get; init; }
+
+    /// <summary>
     /// Gets the series of the playing item.
     /// </summary>
     public string? MediaSeriesTitle { get; init; }

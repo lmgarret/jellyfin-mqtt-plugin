@@ -73,6 +73,7 @@ State:
   "media_series_title": "Some Show",
   "media_season": 1,
   "media_episode": 1,
+  "media_channel": null,
   "media_content_type": "episode",
   "media_image_url": "http://jellyfin.local:8096/Items/…/Images/Primary?tag=…",
   "media_duration": 2640,
@@ -83,7 +84,7 @@ State:
 }
 ```
 
-Every key is always present (`null` when not applicable). Position-only updates are sent at most every 10 seconds.
+Every key is always present (`null` when not applicable). `media_channel` is the Live TV channel. Position-only updates are sent at most every 10 seconds.
 
 `volume_control` is `none` when the client cannot set its volume, which hides the volume controls. `shuffle` and `repeat` are `null` when the client cannot change them, which hides those controls. `pausable` and `stoppable` are `false` when the client cannot be controlled, which hides play, pause and stop.
 
@@ -127,7 +128,7 @@ For the [hass-mqtt-mediaplayer](https://github.com/TroyFernandes/hass-mqtt-media
 
 | Topic | Direction | Payload |
 | --- | --- | --- |
-| `<base>/mqtt_mediaplayer/<id>/state` | out, retained | JSON state: the keys of `mqtt_universal_media_player` without position, duration, `volume_control`, `shuffle`, `repeat`, `pausable` and `stoppable`, plus `command_topic` and `albumart_topic` |
+| `<base>/mqtt_mediaplayer/<id>/state` | out, retained | JSON state: the keys of `mqtt_universal_media_player` without position, duration, `volume_control`, `shuffle`, `repeat`, `pausable`, `stoppable` and `media_channel`, plus `media_album_artist`, `media_genre`, `media_year`, `media_track` (track number of music), `command_topic` and `albumart_topic` |
 | `<base>/mqtt_mediaplayer/<id>/albumart` | out, retained | Base64 artwork, empty when nothing plays |
 | `<base>/mqtt_mediaplayer/<id>/command` | in | JSON command, as for `mqtt_universal_media_player` |
 | `<prefix>/sensor/jellyfin_<server>_<id>/config` | out, retained | Discovery |
@@ -142,6 +143,11 @@ media_player:
       song_title: "{{ state_attr('sensor.living_room_tv', 'media_title') }}"
       song_artist: "{{ state_attr('sensor.living_room_tv', 'media_artist') }}"
       song_album: "{{ state_attr('sensor.living_room_tv', 'media_album_name') }}"
+      album_artist: "{{ state_attr('sensor.living_room_tv', 'media_album_artist') }}"
+      genre: "{{ state_attr('sensor.living_room_tv', 'media_genre') }}"
+      year: "{{ state_attr('sensor.living_room_tv', 'media_year') }}"
+      track_number: "{{ state_attr('sensor.living_room_tv', 'media_track') }}"
+      content_type: "{{ state_attr('sensor.living_room_tv', 'media_content_type') }}"
       song_volume: "{{ state_attr('sensor.living_room_tv', 'volume') }}"
       player_status: "{{ states('sensor.living_room_tv') }}"
       album_art: "jellyfin/mqtt_mediaplayer/<id>/albumart"

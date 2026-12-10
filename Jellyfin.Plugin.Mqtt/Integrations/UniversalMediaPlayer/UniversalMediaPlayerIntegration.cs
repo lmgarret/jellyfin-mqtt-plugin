@@ -228,6 +228,7 @@ public class UniversalMediaPlayerIntegration : IPlayerIntegration
             ["media_series_title"] = state.MediaSeriesTitle,
             ["media_season"] = state.MediaSeason,
             ["media_episode"] = state.MediaEpisode,
+            ["media_channel"] = state.MediaChannel,
             ["media_content_type"] = state.MediaContentType,
             ["media_image_url"] = state.MediaImageUrl,
             ["media_duration"] = Seconds(state.MediaDuration),
