@@ -494,7 +494,27 @@ public sealed class PlayerBridgeService : IHostedService, IDisposable
             }
         }
 
+        foreach (var device in devices.Values.ToList())
+        {
+            devices[device.DeviceId] = device with { Kind = DetectKind(device) };
+        }
+
         return devices;
+    }
+
+    private PlayerDeviceKind DetectKind(ExposedDevice device)
+    {
+        var session = FindSession(device.DeviceId);
+
+        // Without a session the media types are unknown: keep the last kind, so the announcement does not flap.
+        if (session is null
+            && _devices.TryGetValue(device.DeviceId, out var known)
+            && string.Equals(known.AppName, device.AppName, StringComparison.Ordinal))
+        {
+            return known.Kind;
+        }
+
+        return PlayerDeviceKinds.Detect(device.AppName, session?.PlayableMediaTypes);
     }
 
     private bool IsExposed(string deviceId, IEnumerable<Guid> userIds) =>
