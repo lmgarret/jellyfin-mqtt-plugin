@@ -73,6 +73,11 @@ public static class PlayerStateBuilder
             MediaTitle = item.Name,
             MediaArtist = Artist(item),
             MediaAlbumName = NullIfEmpty(item.Album),
+            MediaAlbumArtist = NullIfEmpty(item.AlbumArtist),
+            MediaGenre = item.Genres is { Length: > 0 } genres ? string.Join(", ", genres) : null,
+            MediaYear = item.ProductionYear,
+            MediaTrack = item.Type == BaseItemKind.Audio ? item.IndexNumber : null,
+            MediaChannel = Channel(item),
             MediaSeriesTitle = NullIfEmpty(item.SeriesName),
             MediaSeason = item.Type == BaseItemKind.Episode ? item.ParentIndexNumber : null,
             MediaEpisode = item.Type == BaseItemKind.Episode ? item.IndexNumber : null,
@@ -128,6 +133,16 @@ public static class PlayerStateBuilder
         }
 
         return NullIfEmpty(item.AlbumArtist);
+    }
+
+    private static string? Channel(BaseItemDto item)
+    {
+        if (!string.IsNullOrWhiteSpace(item.ChannelName))
+        {
+            return item.ChannelName;
+        }
+
+        return item.Type is BaseItemKind.TvChannel or BaseItemKind.LiveTvChannel ? NullIfEmpty(item.Name) : null;
     }
 
     private static string? ContentType(BaseItemDto item) => item.Type switch

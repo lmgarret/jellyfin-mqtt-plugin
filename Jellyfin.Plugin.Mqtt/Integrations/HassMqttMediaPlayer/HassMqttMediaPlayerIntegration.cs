@@ -198,6 +198,10 @@ public class HassMqttMediaPlayerIntegration : IPlayerIntegration
             // The consumer has no series field: show it in place of the artist, as Home Assistant cards do.
             ["media_artist"] = state.MediaArtist ?? state.MediaSeriesTitle,
             ["media_album_name"] = state.MediaAlbumName,
+            ["media_album_artist"] = state.MediaAlbumArtist,
+            ["media_genre"] = state.MediaGenre,
+            ["media_year"] = state.MediaYear,
+            ["media_track"] = state.MediaTrack,
             ["media_series_title"] = state.MediaSeriesTitle,
             ["media_season"] = state.MediaSeason,
             ["media_episode"] = state.MediaEpisode,
