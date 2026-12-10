@@ -47,6 +47,7 @@ public class MqttMediaPlayerIntegration : IPlayerIntegration
     private const string AlbumArtField = "albumart";
     private const string MediaTypeField = "mediatype";
 
+    private const string PlayMediaCommand = "playmedia";
     private const string SeekCommand = "seek";
 
     private const string MutePayload = "mute";
@@ -138,6 +139,7 @@ public class MqttMediaPlayerIntegration : IPlayerIntegration
 
         payload["command_volume_topic"] = CommandTopic(context, device.Key, VolumeField);
         payload["command_mute_topic"] = CommandTopic(context, device.Key, MuteField);
+        payload["command_playmedia_topic"] = CommandTopic(context, device.Key, PlayMediaCommand);
         payload["command_seek_topic"] = CommandTopic(context, device.Key, SeekCommand);
 
         return context.Connection.PublishAsync(DiscoveryTopic(objectId), JsonSerializer.Serialize(payload), true, cancellationToken);
@@ -288,9 +290,33 @@ public class MqttMediaPlayerIntegration : IPlayerIntegration
                 }
 
                 throw new FormatException($"Command '{command}' expects a position in seconds");
+            case PlayMediaCommand:
+                return ParsePlayMedia(command, payload);
             default:
                 throw new FormatException($"Unknown command '{command}'");
         }
+    }
+
+    private static PlayerCommand ParsePlayMedia(string command, string payload)
+    {
+        // {"media_type": "...", "media_id": "<item id>"}: the type is not needed, Jellyfin knows the item.
+        try
+        {
+            using var document = JsonDocument.Parse(payload);
+            var root = document.RootElement;
+            if (root.ValueKind == JsonValueKind.Object
+                && root.TryGetProperty("media_id", out var id)
+                && id.ValueKind == JsonValueKind.String)
+            {
+                return PlayerCommand.PlayMedia(id.GetString());
+            }
+        }
+        catch (JsonException ex)
+        {
+            throw new FormatException($"Command '{command}' is not valid JSON", ex);
+        }
+
+        throw new FormatException($"Command '{command}' expects an object with a string media_id");
     }
 
     private static string Seconds(TimeSpan? value) =>

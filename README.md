@@ -9,7 +9,7 @@ Publishes Jellyfin clients as media players over MQTT, so home automation tools 
 
 - Each device of the selected users becomes a persistent player (keyed on its Jellyfin device id).
 - State (`off`, `idle`, `playing`, `paused`), now playing metadata, artwork (as image bytes), volume and mute are pushed as soon as Jellyfin reports them.
-- Play, pause, stop, next, previous, seek, volume and mute commands are forwarded to the client. Commands run as the server.
+- Play, pause, stop, next, previous, seek, volume and mute commands are forwarded to the client, and library items can be played on it. Commands run as the server.
 
 Requires Jellyfin 12.
 
@@ -43,7 +43,7 @@ Shared by every integration:
 
 ## Integration: `mqtt_universal_media_player`
 
-Home Assistant's MQTT integration has no `media_player` discovery. Install the [MQTT Universal Media Player](https://github.com/grzegorz914/homeassistant-mqtt-media-player) custom integration (HACS custom repository, v0.3.0 or later; v0.7.0 for the notify entity, shuffle, repeat and hiding the volume controls; v0.9.0 for hiding play, pause and stop); players then show up automatically. Its discovery prefix is configurable (default `homeassistant`).
+Home Assistant's MQTT integration has no `media_player` discovery. Install the [MQTT Universal Media Player](https://github.com/grzegorz914/homeassistant-mqtt-media-player) custom integration (HACS custom repository, v0.3.0 or later; v0.5.0 for playing items; v0.7.0 for the notify entity, shuffle, repeat and hiding the volume controls; v0.9.0 for hiding play, pause and stop); players then show up automatically. Its discovery prefix is configurable (default `homeassistant`).
 
 | Topic | Direction | Payload |
 | --- | --- | --- |
@@ -108,6 +108,7 @@ Commands, several keys may be combined:
 | `shuffle` | `true` / `false` |
 | `repeat` | `off`, `all` or `one` |
 | `notify` | message shown on the screen, from the player's notify entity (`notify.send_message`) |
+| `play_media` | `{"id": "<item id>", "type": "<any>"}`: plays a library item, see [Playing items](#playing-items) |
 
 Example: `mosquitto_pub -t jellyfin/players/<id>/command -m '{"pause": true}'`
 
@@ -125,7 +126,7 @@ Do not install both Home Assistant integrations: `mqtt_media_player` also picks 
 
 Fields: `state` (`off`, `idle`, `playing`, `paused`), `title`, `artist` (the series for episodes), `album`, `duration` and `position` (seconds), `volume` (`0`–`1`), `mute` (`mute` / `unmute`), `mediatype`, and `albumart` (base64 image). Unchanged fields are not published again, except the position.
 
-Commands: `play`, `pause`, `playpause`, `next`, `previous` (any payload), `volume` (`0`–`1`), `mute` (`mute` / `unmute`), `seek` (position in seconds).
+Commands: `play`, `pause`, `playpause`, `next`, `previous` (any payload), `volume` (`0`–`1`), `mute` (`mute` / `unmute`), `seek` (position in seconds), `playmedia` (`{"media_type": "<any>", "media_id": "<item id>"}`, see [Playing items](#playing-items)).
 
 Example: `mosquitto_pub -t jellyfin/mqtt_media_player/<id>/set/volume -m 0.4`
 
@@ -194,6 +195,21 @@ media_player:
         topic: "{{ state_attr('sensor.living_room_tv', 'command_topic') }}"
         payload: '{"seek": {{ position }}}'
 ```
+
+## Playing items
+
+With `mqtt_universal_media_player` and `mqtt_media_player`, Home Assistant can start a Jellyfin library item on a player: call `media_player.play_media` with the item id (with or without dashes, as in the item's page URL) as `media_content_id`. `media_content_type` is required by Home Assistant but ignored. The `media_id` attribute of `mqtt_universal_media_player` players holds the id of what is playing.
+
+```yaml
+action: media_player.play_media
+target:
+  entity_id: media_player.living_room_tv
+data:
+  media_content_id: 0b1c3f5e8a2d4e6f9a1b2c3d4e5f6a7b
+  media_content_type: movie
+```
+
+The item replaces the queue; a series, season, album or playlist plays its items. The command runs as the server, but the item is resolved for the user of the player's session. Media sources of Home Assistant (`media-source://…`) are not supported.
 
 ## Building
 

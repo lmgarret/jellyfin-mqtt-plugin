@@ -1,3 +1,6 @@
+using System;
+using System.Globalization;
+
 namespace Jellyfin.Plugin.Mqtt.Players;
 
 /// <summary>
@@ -39,7 +42,10 @@ public enum PlayerCommandKind
     SetRepeat,
 
     /// <summary>Shows <see cref="PlayerCommand.Text"/> on the screen.</summary>
-    DisplayMessage
+    DisplayMessage,
+
+    /// <summary>Plays the library item whose id is <see cref="PlayerCommand.Text"/>, replacing the queue.</summary>
+    PlayMedia
 }
 
 /// <summary>
@@ -47,5 +53,22 @@ public enum PlayerCommandKind
 /// </summary>
 /// <param name="Kind">The command kind.</param>
 /// <param name="Value">The numeric argument, e.g. of <see cref="PlayerCommandKind.Seek"/> or <see cref="PlayerCommandKind.SetVolume"/>.</param>
-/// <param name="Text">The text argument of <see cref="PlayerCommandKind.DisplayMessage"/>.</param>
-public sealed record PlayerCommand(PlayerCommandKind Kind, double Value = 0, string? Text = null);
+/// <param name="Text">The text argument of <see cref="PlayerCommandKind.DisplayMessage"/> and <see cref="PlayerCommandKind.PlayMedia"/>.</param>
+public sealed record PlayerCommand(PlayerCommandKind Kind, double Value = 0, string? Text = null)
+{
+    /// <summary>
+    /// Creates a <see cref="PlayerCommandKind.PlayMedia"/> command.
+    /// </summary>
+    /// <param name="itemId">The Jellyfin item id, with or without dashes.</param>
+    /// <returns>The command, carrying the item id without dashes.</returns>
+    /// <exception cref="FormatException">The id is not a Jellyfin item id.</exception>
+    public static PlayerCommand PlayMedia(string? itemId)
+    {
+        if (!Guid.TryParse(itemId?.Trim(), out var id) || id == Guid.Empty)
+        {
+            throw new FormatException("Play media expects a Jellyfin item id");
+        }
+
+        return new PlayerCommand(PlayerCommandKind.PlayMedia, Text: id.ToString("N", CultureInfo.InvariantCulture));
+    }
+}

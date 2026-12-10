@@ -76,6 +76,15 @@ public static class PlayerCommandExecutor
                     // With a timeout, clients show a toast instead of a dialog that must be dismissed.
                     ["TimeoutMs"] = MessageTimeoutMs,
                 }),
+            PlayerCommandKind.PlayMedia => sessionManager.SendPlayCommand(
+                null,
+                sessionId,
+                new PlayRequest
+                {
+                    ItemIds = [Guid.Parse(command.Text ?? string.Empty, CultureInfo.InvariantCulture)],
+                    PlayCommand = PlayCommand.PlayNow,
+                },
+                cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(command), command.Kind, "Unknown command"),
         };
 

@@ -45,6 +45,15 @@ public class UniversalMediaPlayerIntegrationTests
             commands);
     }
 
+    [Fact]
+    public void ParseCommands_MapsPlayMedia()
+    {
+        var commands = UniversalMediaPlayerIntegration.ParseCommands(
+            "{\"play_media\": {\"id\": \"0b1c3f5e-8a2d-4e6f-9a1b-2c3d4e5f6a7b\", \"type\": \"movie\", \"announce\": true}}");
+
+        Assert.Equal([new PlayerCommand(PlayerCommandKind.PlayMedia, Text: "0b1c3f5e8a2d4e6f9a1b2c3d4e5f6a7b")], commands);
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("[1]")]
@@ -53,6 +62,8 @@ public class UniversalMediaPlayerIntegrationTests
     [InlineData("{\"mute\": 1}")]
     [InlineData("{\"repeat\": \"sometimes\"}")]
     [InlineData("{\"notify\": 1}")]
+    [InlineData("{\"play_media\": \"0b1c3f5e8a2d4e6f9a1b2c3d4e5f6a7b\"}")]
+    [InlineData("{\"play_media\": {\"id\": \"http://example/song.mp3\", \"type\": \"audio/mpeg\"}}")]
     public void ParseCommands_RejectsInvalidPayloads(string payload)
     {
         Assert.Throws<FormatException>(() => UniversalMediaPlayerIntegration.ParseCommands(payload));
