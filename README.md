@@ -54,6 +54,14 @@ Home Assistant's MQTT integration has no `media_player` discovery. Install the [
 
 `<id>` is a hash of the Jellyfin device id.
 
+The discovery sets the `device_class`, which picks the entity's icon, when the kind of device is known:
+
+- `speaker` when the client's session can only play audio, or for audio-only clients (Finamp, Feishin).
+- `tv` for TV clients: names containing Android TV, Fire TV, Roku, webOS, Tizen, Samsung, tvOS or Kodi.
+- Left out otherwise, e.g. for Jellyfin Web or Jellyfin Media Player.
+
+Without an open session the last detected kind is kept, so the announcement does not change while a device is off.
+
 State:
 
 ```json
@@ -79,11 +87,12 @@ State:
   "app_name": "Jellyfin Android TV",
   "device_name": "Living room TV",
   "user": "alice",
-  "media_position": 125
+  "media_position": 125,
+  "media_position_updated_at": "2026-12-10T10:00:00.0000000+00:00"
 }
 ```
 
-Every key is always present (`null` when not applicable). Position-only updates are sent at most every 10 seconds.
+Every key is always present (`null` when not applicable). Position-only updates are sent at most every 10 seconds; `media_position_updated_at` (UTC) is when the position was first seen, so Home Assistant moves the progress bar accurately in between.
 
 `volume_control` is `none` when the client cannot set its volume, which hides the volume controls. `shuffle` and `repeat` are `null` when the client cannot change them, which hides those controls. `pausable` and `stoppable` are `false` when the client cannot be controlled, which hides play, pause and stop.
 
@@ -104,7 +113,7 @@ Example: `mosquitto_pub -t jellyfin/players/<id>/command -m '{"pause": true}'`
 
 ## Integration: `mqtt_media_player`
 
-Install the [MQTT Media Player](https://github.com/bkbilly/mqtt_media_player) custom integration (HACS); players then show up automatically. It only listens under the `homeassistant` discovery prefix, so the prefix setting does not apply. Stop and seek are not supported by it.
+Install the [MQTT Media Player](https://github.com/bkbilly/mqtt_media_player) custom integration (HACS); players then show up automatically. It only listens under the `homeassistant` discovery prefix, so the prefix setting does not apply. Seek needs its version 2026.10.0 or later. Stop is not supported by it.
 
 Do not install both Home Assistant integrations: `mqtt_media_player` also picks up the announcements meant for `mqtt_universal_media_player`.
 
@@ -116,7 +125,7 @@ Do not install both Home Assistant integrations: `mqtt_media_player` also picks 
 
 Fields: `state` (`off`, `idle`, `playing`, `paused`), `title`, `artist` (the series for episodes), `album`, `duration` and `position` (seconds), `volume` (`0`–`1`), `mute` (`mute` / `unmute`), `mediatype`, and `albumart` (base64 image). Unchanged fields are not published again, except the position.
 
-Commands: `play`, `pause`, `playpause`, `next`, `previous` (any payload), `volume` (`0`–`1`), `mute` (`mute` / `unmute`), `playmedia` (`{"media_type": "<any>", "media_id": "<item id>"}`, see [Playing items](#playing-items)).
+Commands: `play`, `pause`, `playpause`, `next`, `previous` (any payload), `volume` (`0`–`1`), `mute` (`mute` / `unmute`), `seek` (position in seconds), `playmedia` (`{"media_type": "<any>", "media_id": "<item id>"}`, see [Playing items](#playing-items)).
 
 Example: `mosquitto_pub -t jellyfin/mqtt_media_player/<id>/set/volume -m 0.4`
 
@@ -128,12 +137,12 @@ For the [hass-mqtt-mediaplayer](https://github.com/TroyFernandes/hass-mqtt-media
 
 | Topic | Direction | Payload |
 | --- | --- | --- |
-| `<base>/mqtt_mediaplayer/<id>/state` | out, retained | JSON state: the keys of `mqtt_universal_media_player` without position, duration, `volume_control`, `shuffle`, `repeat`, `pausable` and `stoppable`, plus `command_topic` and `albumart_topic` |
+| `<base>/mqtt_mediaplayer/<id>/state` | out, retained | JSON state: the keys of `mqtt_universal_media_player` without `volume_control`, `shuffle`, `repeat`, `pausable` and `stoppable`, plus `command_topic` and `albumart_topic` |
 | `<base>/mqtt_mediaplayer/<id>/albumart` | out, retained | Base64 artwork, empty when nothing plays |
 | `<base>/mqtt_mediaplayer/<id>/command` | in | JSON command, as for `mqtt_universal_media_player` |
 | `<prefix>/sensor/jellyfin_<server>_<id>/config` | out, retained | Discovery |
 
-`media_artist` falls back to the series for episodes. Declare each player in `configuration.yaml`, replacing `sensor.living_room_tv` with its sensor, and the `album_art` topic with the sensor's `albumart_topic` attribute:
+`media_artist` falls back to the series for episodes. While playing, the position changes the sensor's attributes at most every 10 seconds; exclude the sensors from the recorder if that history is unwanted. `media_duration`, `media_position` and `seek` need a 2026 version of hass-mqtt-mediaplayer (it publishes no releases); drop them on older ones. Declare each player in `configuration.yaml`, replacing `sensor.living_room_tv` with its sensor, and the `album_art` topic with the sensor's `albumart_topic` attribute:
 
 ```yaml
 media_player:
@@ -145,6 +154,8 @@ media_player:
       song_album: "{{ state_attr('sensor.living_room_tv', 'media_album_name') }}"
       song_volume: "{{ state_attr('sensor.living_room_tv', 'volume') }}"
       player_status: "{{ states('sensor.living_room_tv') }}"
+      media_duration: "{{ state_attr('sensor.living_room_tv', 'media_duration') }}"
+      media_position: "{{ state_attr('sensor.living_room_tv', 'media_position') }}"
       album_art: "jellyfin/mqtt_mediaplayer/<id>/albumart"
       volume:
         service: mqtt.publish
@@ -172,6 +183,11 @@ media_player:
       data:
         topic: "{{ state_attr('sensor.living_room_tv', 'command_topic') }}"
         payload: '{"previous": true}'
+    seek:
+      service: mqtt.publish
+      data:
+        topic: "{{ state_attr('sensor.living_room_tv', 'command_topic') }}"
+        payload: '{"seek": {{ position }}}'
 ```
 
 ## Playing items

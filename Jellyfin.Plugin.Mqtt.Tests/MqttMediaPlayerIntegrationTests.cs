@@ -31,6 +31,9 @@ public class MqttMediaPlayerIntegrationTests
     [InlineData("volume", "1.5", PlayerCommandKind.SetVolume, 100)]
     [InlineData("mute", "mute", PlayerCommandKind.SetMute, 1)]
     [InlineData("mute", "unmute", PlayerCommandKind.SetMute, 0)]
+    [InlineData("seek", "42.0", PlayerCommandKind.Seek, 42)]
+    [InlineData("seek", "42", PlayerCommandKind.Seek, 42)]
+    [InlineData("seek", "12.5", PlayerCommandKind.Seek, 12.5)]
     public void ParseCommand_MapsEveryCommand(string command, string payload, PlayerCommandKind kind, double value)
     {
         Assert.Equal(new PlayerCommand(kind, value), MqttMediaPlayerIntegration.ParseCommand(command, payload));
@@ -50,6 +53,9 @@ public class MqttMediaPlayerIntegrationTests
     [InlineData("playmedia", "{\"media_type\": \"music\", \"media_id\": \"http://example/song.mp3\"}")]
     [InlineData("volume", "loud")]
     [InlineData("mute", "true")]
+    [InlineData("seek", "")]
+    [InlineData("seek", "soon")]
+    [InlineData("seek", "NaN")]
     public void ParseCommand_RejectsInvalidPayloads(string command, string payload)
     {
         Assert.Throws<FormatException>(() => MqttMediaPlayerIntegration.ParseCommand(command, payload));
