@@ -13,7 +13,7 @@ namespace Jellyfin.Plugin.Mqtt.Integrations.UniversalMediaPlayer;
 /// <summary>
 /// Exposes players to Home Assistant through the
 /// <see href="https://github.com/grzegorz914/homeassistant-mqtt-media-player">mqtt_universal_media_player</see>
-/// custom integration (0.3.0 or later; notify needs 0.4.0, volume control 0.6.0, shuffle and repeat 0.7.0, pausable and stoppable 0.9.0).
+/// custom integration (0.3.0 or later; notify needs 0.4.0, play media 0.5.0, volume control 0.6.0, shuffle and repeat 0.7.0, pausable and stoppable 0.9.0).
 /// </summary>
 /// <remarks>
 /// Topics, under the base topic:
@@ -117,6 +117,9 @@ public class UniversalMediaPlayerIntegration : IPlayerIntegration
                 ["shuffle"] = new { key = "shuffle" },
                 ["repeat"] = new { key = "repeat" },
                 ["notify"] = new { key = "notify" },
+
+                // The integration reads announce unconditionally; announcements are not supported.
+                ["play_media"] = new { key = "play_media", announce = false },
             },
         };
 
@@ -290,8 +293,22 @@ public class UniversalMediaPlayerIntegration : IPlayerIntegration
             "notify" => value.ValueKind == JsonValueKind.String
                 ? new PlayerCommand(PlayerCommandKind.DisplayMessage, Text: value.GetString())
                 : throw new FormatException($"Command '{name}' expects a string"),
+            "play_media" => ReadPlayMedia(name, value),
             _ => throw new FormatException($"Unknown command '{name}'"),
         };
+    }
+
+    private static PlayerCommand ReadPlayMedia(string name, JsonElement value)
+    {
+        // {"id": "<item id>", "type": "<media type>"}: the type is not needed, Jellyfin knows the item.
+        if (value.ValueKind != JsonValueKind.Object
+            || !value.TryGetProperty("id", out var id)
+            || id.ValueKind != JsonValueKind.String)
+        {
+            throw new FormatException($"Command '{name}' expects an object with a string id");
+        }
+
+        return PlayerCommand.PlayMedia(id.GetString());
     }
 
     private static bool ReadBoolean(string name, JsonElement value) => value.ValueKind switch

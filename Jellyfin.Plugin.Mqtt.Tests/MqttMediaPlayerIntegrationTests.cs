@@ -36,8 +36,18 @@ public class MqttMediaPlayerIntegrationTests
         Assert.Equal(new PlayerCommand(kind, value), MqttMediaPlayerIntegration.ParseCommand(command, payload));
     }
 
+    [Fact]
+    public void ParseCommand_MapsPlayMedia()
+    {
+        var command = MqttMediaPlayerIntegration.ParseCommand("playmedia", "{\"media_type\": \"movie\", \"media_id\": \"0b1c3f5e-8a2d-4e6f-9a1b-2c3d4e5f6a7b\"}");
+
+        Assert.Equal(new PlayerCommand(PlayerCommandKind.PlayMedia, Text: "0b1c3f5e8a2d4e6f9a1b2c3d4e5f6a7b"), command);
+    }
+
     [Theory]
     [InlineData("dance", "")]
+    [InlineData("playmedia", "0b1c3f5e8a2d4e6f9a1b2c3d4e5f6a7b")]
+    [InlineData("playmedia", "{\"media_type\": \"music\", \"media_id\": \"http://example/song.mp3\"}")]
     [InlineData("volume", "loud")]
     [InlineData("mute", "true")]
     public void ParseCommand_RejectsInvalidPayloads(string command, string payload)
